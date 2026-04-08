@@ -1,0 +1,1 @@
+# lpdigan_min
