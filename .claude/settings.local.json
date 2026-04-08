@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(apt-get update:*)",
+      "Bash(apt-get install:*)",
+      "Bash(dpkg --configure -a)",
+      "Bash(pdftoppm -v)",
+      "Bash(pdftotext \"/workspace/lpdigan_min/LPDi GANALicensePlate De-Identification Method to Preserve.pdf\" \"/workspace/lpdigan_min/paper.txt\")",
+      "Bash(pip install:*)",
+      "Bash(python:*)",
+      "Bash(curl -s -L \"https://api.github.com/search/repositories?q=LPDi+GAN\")",
+      "Bash(curl -s -L \"https://api.github.com/search/repositories?q=LPDi-GAN\")",
+      "Bash(curl -s -L \"https://api.github.com/search/repositories?q=license+plate+de-identification+GAN\")",
+      "Bash(curl -s -L \"https://api.github.com/search/repositories?q=license+plate+deidentification\")",
+      "WebSearch",
+      "WebFetch(domain:www.mdpi.com)",
+      "WebFetch(domain:pmc.ncbi.nlm.nih.gov)",
+      "WebFetch(domain:api.semanticscholar.org)",
+      "WebFetch(domain:paperswithcode.com)",
+      "WebFetch(domain:github.com)",
+      "Bash(curl -s \"https://api.github.com/search/repositories?q=LPDi+license+plate\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d.get\\(''''total_count'''',0\\)\\); [print\\(i[''''full_name''''], i[''''html_url''''], i.get\\(''''description'''',''''''''\\)\\) for i in d.get\\(''''items'''',[]\\)]\")",
+      "Bash(curl -s \"https://api.github.com/search/code?q=LPDi+GAN+license+plate\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d.get\\(''''total_count'''',0\\)\\); [print\\(i[''''repository''''][''''full_name''''], i[''''path'''']\\) for i in d.get\\(''''items'''',[]\\)]\")",
+      "WebFetch(domain:www.semanticscholar.org)",
+      "WebFetch(domain:www.researchgate.net)",
+      "Bash(curl -s \"https://api.github.com/search/repositories?q=license+plate+de-identification+OR+deidentification+GAN+2024&sort=updated&order=desc\")",
+      "Bash(wc:*)",
+      "Bash(python3:*)"
+    ]
+  }
+}

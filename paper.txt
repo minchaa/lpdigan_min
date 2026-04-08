@@ -1,0 +1,3719 @@
+sensors
+Article
+
+LPDi GAN: A License Plate De-Identification Method to Preserve
+Strong Data Utility
+Xiying Li 1,2,3 , Heng Liu 1,2,3 , Qunxiong Lin 2, *, Quanzhong Sun 2 , Qianyin Jiang 4 and Shuyan Su 1,2,3
+1
+
+2
+
+3
+4
+
+*
+
+School of Intelligent Systems Engineering, Sun Yat-sen University, Shenzhen 518107, China;
+stslxy@mail.sysu.edu.cn (X.L.); liuh387@mail2.sysu.edu.cn (H.L.); sushy8@mail2.sysu.edu.cn (S.S.)
+Key Laboratory of Video and Image Intelligent Analysis and Application Technology, Ministry of Public
+Security, Guangzhou 510006, China; kjksqz@163.com
+Guangdong Provincial Key Laboratory of Intelligent Transportation System, Shenzhen 518107, China
+School of Computing, Guangzhou Maritime University, Guangzhou 510725, China;
+jiangqianyin@gzmtu.edu.cn
+Correspondence: linqx_zngcxy@163.com
+
+Abstract: License plate (LP) information is an important part of personal privacy, which is protected
+by law. However, in some publicly available transportation datasets, the LP areas in the images have
+not been processed. Other datasets have applied simple de-identification operations such as blurring
+and masking. Such crude operations will lead to a reduction in data utility. In this paper, we propose
+a method of LP de-identification based on a generative adversarial network (LPDi GAN) to transform
+an original image to a synthetic one with a generated LP. To maintain the original LP attributes,
+the background features are extracted from the background to generate LPs that are similar to the
+originals. The LP template and LP style are also fed into the network to obtain synthetic LPs with
+controllable characters and higher quality. The results show that LPDi GAN can perceive changes in
+environmental conditions and LP tilt angles, and control the LP characters through the LP templates.
+The perceptual similarity metric, Learned Perceptual Image Patch Similarity (LPIPS), reaches 0.25
+while ensuring the effect of character recognition on de-identified images, demonstrating that LPDi
+GAN can achieve outstanding de-identification while preserving strong data utility.
+Keywords: de-identification; license plate dataset; data utility; deep learning; generative adversarial networks
+Citation: Li, X.; Liu, H.; Lin, Q.; Sun,
+Q.; Jiang, Q.; Su, S. LPDi GAN: A
+License Plate De-Identification
+Method to Preserve Strong Data
+Utility. Sensors 2024, 24, 4922.
+https://doi.org/10.3390/s24154922
+Academic Editor: Eui Chul Lee
+Received: 11 June 2024
+Revised: 18 July 2024
+Accepted: 25 July 2024
+Published: 30 July 2024
+
+Copyright: © 2024 by the authors.
+Licensee MDPI, Basel, Switzerland.
+This article is an open access article
+distributed under the terms and
+conditions of the Creative Commons
+Attribution (CC BY) license (https://
+creativecommons.org/licenses/by/
+4.0/).
+
+1. Introduction
+With the advancement of social networks, cloud computing, and data mining technologies, privacy has become a critical social and political issue in the information society,
+garnering widespread attention [1–4]. License plate (LP) information, as a crucial component of personal privacy, is legally protected [5]. The European General Data Protection
+Regulation (GDPR) classifies LP information as personal data that can indirectly identify
+individuals, with any violation leading to severe penalties [6]. Similarly, China’s Civil Code
+stipulates that collecting vehicle information without consent constitutes an invasion of
+privacy [7].
+Due to legal mandates and the increasing focus on privacy, transportation datasets,
+such as those for autonomous driving [8–12], vehicle re-identification [13–17], and streetscene understanding [18–22], are considering de-identification to address the LP information involved in the images. Privacy risk levels for images can be categorized into four
+grades, with the lowest risk being described as images containing no private information [23], also known as complete privacy protection [5]. As depicted in Figure 1, public
+datasets such as D2-City [24,25], VRID [26,27], VeRi [28], and CompCars [29,30] employ
+masking and blurring techniques for de-identification, effectively preventing LP information leakage and achieving complete privacy protection. This approach ensures that
+researchers can use these datasets without risking privacy breaches [31].
+
+Sensors 2024, 24, 4922. https://doi.org/10.3390/s24154922
+
+https://www.mdpi.com/journal/sensors
+
+Sensors 2024, 24, x FOR PEER REVIEW
+
+Sensors 2024, 24, 4922
+
+2 of 16
+
+2 of 16
+information leakage and achieving complete privacy protection. This approach ensures
+that researchers can use these datasets without risking privacy breaches [31].
+
+Figure 1.
+1. Several
+Several public
+public datasets
+datasets using
+using LP
+LP de-identification
+de-identification methods.
+methods. (a)
+(a) D2-City;
+D2-City; (b)
+(b) VRID;
+VRID; (c)
+(c) VeRi;
+Figure
+VeRi;
+(d)
+CompCars.
+(d) CompCars.
+
+However, this
+this simple
+simple and
+and effective
+effective de-identification
+de-identification method
+method significantly
+significantly reduces
+reduces
+However,
+data
+utility,
+particularly
+in
+tasks
+such
+as
+object
+detection
+and
+character
+recognition
+on LPs.
+data
+particularly in tasks such as object detection and character recognition
+on
+Currently,
+researchers
+are increasingly
+focusing
+on maintaining
+data utility
+de-idenLPs.
+Currently,
+researchers
+are increasingly
+focusing
+on maintaining
+dataafter
+utility
+after
+tification [23,32]. The
+de-identification
+method based
+on adversarial
+examples aims
+to prede-identification
+[23,32].
+The de-identification
+method
+based on adversarial
+examples
+servetodata
+utilitydata
+by adding
+visually
+[33]. However,
+it does not
+aims
+preserve
+utility by
+addinginvisible
+visually perturbations
+invisible perturbations
+[33]. However,
+it
+fully not
+achieve
+goal of
+because these
+adversarial
+examplesexamples
+can only
+does
+fullythe
+achieve
+thede-identification
+goal of de-identification
+because
+these adversarial
+deceive
+and appear
+to the original
+examples
+to human
+can
+onlyneural
+deceivenetworks
+neural networks
+andidentical
+appear identical
+to the original
+examples
+to observhuman
+observers
+ers [34]. [34].
+With
+developmentofofdeep
+deeplearning,
+learning,
+generative
+adversarial
+networks
+(GANs)
+With the development
+generative
+adversarial
+networks
+(GANs)
+utiutilize
+convolutions
+to learn
+characteristics
+of the
+original
+domain
+generate
+lize convolutions
+to learn
+thethe
+characteristics
+of the
+original
+datadata
+domain
+and and
+generate
+synsynthetic
+images
+with
+similar
+distributions
+[35,36].
+Consequently,
+GANs
+widely
+used
+thetic images
+with
+similar
+distributions
+[35,36].
+Consequently,
+GANs
+areare
+widely
+used
+in
+in
+computer
+vision
+applications
+such
+as data
+augmentation
+transfer
+and
+computer
+vision
+applications
+such
+as data
+augmentation
+[37],[37],
+stylestyle
+transfer
+[38], [38],
+and foreforeground–background
+fusion
+[39].
+face
+generation[40,41],
+[40,41],GANs
+GANscan
+can produce
+produce highground–background fusion
+[39].
+ForFor
+face
+generation
+quality
+synthetic
+faces
+that
+do
+not
+exist
+in
+the
+real
+world,
+which
+can
+be
+utilized
+quality synthetic faces that do not exist in the real world, which can be utilized for
+for face
+face
+de-identification
+[42,43].
+However,
+most
+face
+de-identification
+studies
+generally
+overlook
+de-identification [42,43]. However, most face de-identification studies generally overlook
+background
+and the
+thesamples
+samplesinindatasets
+datasetsare
+are
+usually
+quite
+simple
+[44].
+In
+background information,
+information, and
+usually
+quite
+simple
+[44].
+In the
+the
+transportation
+field,
+GANs
+perform
+in advanced
+technologies
+LP data
+transportation
+field,
+GANs
+perform
+wellwell
+in advanced
+technologies
+suchsuch
+as LPasdata
+augaugmentation
+super-resolution
+LP detection
+vehicle
+recoloring
+Thus,
+mentation [45],[45],
+super-resolution
+LP detection
+[46],[46],
+andand
+vehicle
+recoloring
+[47].[47].
+Thus,
+the
+the
+question
+arises:
+can
+we
+use
+GANs
+to
+improve
+data
+utility
+after
+LP
+de-identification?
+question arises: can we use GANs to improve data utility after LP de-identification?
+To
+are
+nono
+existing
+studies
+on on
+thethe
+useuse
+of GANs
+for LP
+Tothe
+thebest
+bestofofour
+ourknowledge,
+knowledge,there
+there
+are
+existing
+studies
+of GANs
+for
+de-identification.
+This
+paper
+aims
+to
+address
+the
+issue
+that
+traditional
+de-identification
+LP de-identification. This paper aims to address the issue that traditional de-identification
+methods
+methods often
+often overlook
+overlook data
+data utility.
+utility. Therefore,
+Therefore, an
+an LP
+LP de-identification
+de-identification generative
+generative adveradversarial
+network
+(LPDi
+GAN)
+is
+proposed.
+Through
+the
+adversarial
+training
+process,
+sarial network (LPDi GAN) is proposed. Through the adversarial training process, the
+the
+generator
+engenerator learns
+learns how
+how to
+to convert
+convert an
+an LP
+LP template
+template to
+to aa synthetic
+synthetic LP
+LP and
+and progressively
+progressively enhances
+hances the
+the visual
+visual quality
+quality of
+of synthetic
+synthetic LPs,
+LPs, making
+making them
+them appear
+appear realistic
+realistic and
+and seamlessly
+seamlessly
+integrated
+with
+the
+background.
+The
+LPDi
+GAN
+also
+includes
+an
+Enhanced
+integrated with the background. The LPDi GAN also includes an Enhanced Background
+Background
+Perception (EBP) Module and an LP Style Extraction (LPSE) Module, which enable the
+Perception (EBP) Module and an LP Style Extraction (LPSE) Module, which enable the
+network to perceive environmental changes, adjust angles, and synthesize data distribunetwork to perceive environmental changes, adjust angles, and synthesize data distributions that closely resemble the original. The generated LP, with characters that can be
+tions that closely resemble the original. The generated LP, with characters that can be eieither manually controlled or randomly generated, can be replaced in the original images,
+ther manually controlled or randomly generated, can be replaced in the original images,
+ensuring that the LP information cannot be traced back to individuals. Consequently, this
+ensuring that the LP information cannot be traced back to individuals. Consequently, this
+method achieves complete privacy protection while significantly preserving data utility
+method achieves complete privacy protection while significantly preserving data utility
+after de-identification. The contributions of this paper are as follows:
+after de-identification. The contributions of this paper are as follows:
+•
+Complete Privacy Protection: The proposed LP de-identification method (LPDi GAN)
+•
+Complete Privacy Protection: The proposed LP de-identification method (LPDi
+achieves complete privacy protection, ensuring that the generated LP information
+GAN) achieves complete privacy protection, ensuring that the generated LP inforcannot be traced back to individuals.
+mation cannotand
+be traced
+back to individuals.
+•
+Adaptability
+Controllability:
+LPDi GAN is adaptable to various LP templates,
+• ambient
+Adaptability
+and
+Controllability:
+LPDi variations,
+GAN is adaptable
+variousangles,
+LP templates,
+light conditions, and geometric
+such as to
+different
+shapes,
+ambient
+light
+conditions,
+and
+geometric
+variations,
+such
+as
+different
+angles,
+and sizes. This adaptability ensures that the method provides controllabilityshapes,
+of LP
+and sizes. This
+adaptability
+ensuresand
+that
+the method
+provides controllability of LP
+characters,
+background
+perception,
+geometric
+adjustability.
+characters,
+perception,
+and
+geometricexperiments
+adjustability.conducted using the
+•
+Data
+Utilitybackground
+Preservation:
+Character
+recognition
+same detector on both the original and de-identified datasets yielded similar results.
+This indicates that our method effectively preserved the dataset’s utility after deidentification.
+
+•
+Sensors 2024, 24, 4922
+
+Data Utility Preservation: Character recognition experiments conducted using the
+same detector on both the original and de-identified datasets yielded similar results.
+This indicates that our method effectively preserved the dataset’s utility after
+3 ofde16
+identification.
+
+2. Materials
+Materials and
+and Methods
+Methods
+2.
+2.1. Materials
+2.1.
+Sensors 2024, 24, x FOR PEER REVIEW
+
+4 of 16
+
+large traffic
+traffic dataset
+dataset that
+that collects
+collects roadside parking data for all streets
+streets
+CCPD2019 is a large
+provincial capital city in China. The
+1160
+in a provincial
+The resolution
+resolution of
+of each
+each image
+image is
+is 720
+720 (width)
+(width) × 1160
+(height)
+×
+3
+(channels)
+and
+includes
+extensive
+labeling
+information
+(height)
+×
+3
+(channels)
+and
+includes
+extensive
+labeling
+information
+such
+as
+characters,
+randomly selected from the original LP to represent the LP style, with the number of rows
+the of
+four
+vertices,
+and
+tilt
+angles
+of
+LPs [48].
+[48]. “ccpd_base”
+“ccpd_base”
+sub-dataset
+of
+locations
+of the
+four
+LPs
+is aa sub-dataset
+of
+being one-fifth
+thevertices,
+height ofand
+thetilt
+LPangles
+region.of
+These
+pixels
+were then copied
+or truncated
+CCPD2019,
+which
+has
+higher
+quality
+and
+is
+more
+suitable
+for
+our
+research.
+In
+this
+dataset,
+CCPD2019,
+to resize to awhich
+shapehas
+of higher
+3 × 256quality
+× 256, which is 𝑥3 in Figure 3. With these three inputs, the
+96%
+first character
+the LP.
+proportion
+96%
+of thecan
+samples
+have
+“wan”
+This
+high proportion
+could
+encoder
+not only
+learn
+howas
+tothe
+generate
+LPs thatof
+match
+their
+content
+based on the
+LP
+cause
+data
+imbalance,
+so weLPs
+removed
+samples with
+other similar
+Chinesetocharacters.
+data but
+imbalance,
+Similarly,
+templates
+also produce
+with appearance
+features
+real ones, using
+the
+◦ intervals
+we
+conducted
+aa statistical
+analysis
+we
+conducted
+statistical
+analysis
+of the
+the LP
+LP tilt
+tilt angles,
+angles, analyzing
+analyzing samples
+samples at
+at 55°
+intervals
+non-LP
+background
+and LP
+style. of
+(as
+angles
+within
+the
+same
+interval
+result
+in
+similar
+appearances).
+For
+intervals
+(as similar
+similar
+angles
+within
+the
+same
+interval
+result
+in
+similar
+appearances).
+For
+intervals
+The encoder performs downsampling of the features through convolutions, while
+the
+◦ , each contained fewer than 10,000 samples, and tilt angles exceeding 23.5◦ were
+above
+24
+above
+24°,
+samples,
+and
+tilt
+angles
+exceeding
+23.5°
+decoder employs transposed convolutions for upsampling. The features of 𝑥1 are gradconsidered
+outliers
+they
+beyond
+upper
+limitcubes
+of theinbox
+plot.3.ToToeffectively
+considered
+outliersinbecause
+because
+they fell
+fell
+beyond the
+theby
+ually compressed
+the encoder,
+as illustrated
+the solid
+Figure
+consider
+train
+the
+generative
+adversarial
+network
+with
+sufficient
+samples,
+we
+only
+selected
+train
+the generative
+adversarial
+network
+with
+the background
+information
+of the
+sample
+andsufficient
+the pixelsamples,
+details ofwe
+the original
+LP, samples
+the EBP
+with
+vertical
+from
+24
+(94%
+of
+and
+horizontal
+with
+vertical
+angles
+from 00 to
+towere
+24 degrees
+degrees
+(94%
+of the
+the original
+original
+dataset)
+and
+horizontal
+Module
+and tilt
+theangles
+LPSE Module
+integrated
+into
+encoder,dataset)
+with the
+inputs
+being
+tilt
+angles
+from
+0
+to
+24
+degrees
+(99%
+of
+the
+original
+dataset).
+The
+proportion
+of
+selected
+tilt
+angles
+from
+0
+to
+24
+degrees
+(99%
+of
+the
+original
+dataset).
+The
+proportion
+of
+selected
+non-LP background (𝑥2 ) and LP style (𝑥3 ), respectively. These two modules use convolusamples
+is
+in
+2a.
+also
+the
+distribution
+width
+samples
+is shown
+shown for
+in Figure
+Figure
+2a. Figure
+Figureto2b
+2b
+also shows
+shows
+thefrom
+distribution
+of
+LP
+width divided
+divided
+tional operations
+downsampling
+extract
+features
+𝑥2 and of
+𝑥3LP
+. However,
+as the
+by
+image
+width,
+with
+ranges
+of
+0%~25%,
+25%~50%,
+50%~75%,
+and
+75%~100%.
+by
+imageofwidth,
+with ranges
+0%~25%,the
+25%~50%,
+75%~100%.
+number
+convolution
+layersof
+increases,
+receptive50%~75%,
+field of theand
+output
+features expands,
+potentially causing the final output to overly emphasize deeper features. To mitigate this,
+rather than merging the final output of the two modules with features extracted from 𝑥1
+at the last stage of the encoder, LPDi GAN employs four fusion operations at different
+stages of downsampling. This strategy allows the encoder to effectively harness both shallow and deep features from 𝑥2 and 𝑥3 . The four different shapes of features at different
+stages produced by the EBP Module and LPSE Module are depicted by the dashed cubes
+in Figure 3. To enable the information interaction of these output features with those extracted from the LP template (𝑥1 ) through downsampling, features at corresponding
+stages are fused by Equation (1):
+𝑖
+𝑖
+𝐹 𝑖+1 = 𝜎 (𝐵𝑁 (𝑓 1×1 (𝐹 𝑖 + 𝐹𝐸𝐵𝑃
++ 𝐹𝐿𝑃𝑆𝐸
+))) , 𝑖 = 1, … ,4
+
+(1)
+
+𝑖
+𝑖
+where 𝑖 denotes the four stages in the encoder. 𝐹 𝑖 , 𝐹𝐸𝐵𝑃
+and 𝐹𝐿𝑃𝑆𝐸
+are the features ex-
+
+Figure2.2.Overview
+Overview of the
+CCPD2019
+dataset:
+(a)
+Distribution
+of characters vertical
+and vertical
+and
+hori𝑖
+𝑖
+Figure
+CCPD2019
+dataset:
+Distribution
+of characters
+tracted from 𝑥1 , of𝑥2the
+, and
+𝑥3 at stage
+𝑖, (a)
+respectively.
+At
+the sameand
+stage 𝑖, 𝐹and
+, 𝐹horizontal
+𝐸𝐵𝑃 , and
+zontal
+tilt
+angles;
+(b)
+Distribution
+of
+LP
+width
+relative
+to
+sample
+width.
+𝑖
+1×1
+tilt
+(b)the
+Distribution
+of LP width
+relative
+sample
+width. operation with a 1 × 1 ker𝐹 angles;
+have
+same shapes.
+𝑓
+denotestothe
+convolution
+𝐿𝑃𝑆𝐸
+
+nel. The fused features, 𝐹 𝑖+1 , are obtained following Batch Normalization (𝐵𝑁) and acti2.2.
+2.2. Architecture of LPDi GAN
+vation function ReLU (𝜎). The fused outputs of the first three stages are fed into the subLPDistage,
+GAN
+is
+obtain
+high-quality
+synthetic
+for
+of
+GANwhile
+is proposed
+proposed
+to
+obtainfused
+high-quality
+synthetic LPs
+LPs
+for de-identification
+de-identification
+sequent
+the finalto
+stage’s
+output constitutes
+the ultimate
+output, which
+transportation
+datasets.
+It
+is
+composed
+of
+a
+generator
+and
+a
+discriminator,
+the
+architectures
+transportation
+datasets.
+It
+is
+composed
+of
+a
+generator
+and
+a
+discriminator,
+the
+architecis then forwarded to the Resblock with skip connections in the decoder. The final synthetic
+of
+which
+are shown
+3 and
+respectively.
+tures
+of which
+in Figures
+34,and
+4, respectively.
+),inisFigures
+image,
+𝐺(𝑥1 , 𝑥2are
+, 𝑥3shown
+generated
+through
+upsampling.
+To help the generator learn to generate LPs more similar to real ones, standard LP
+templates were constructed to provide information on LP content. Firstly, a standard LP
+character image set was prepared for each real LP character based on the production
+standards for LPs. During the training phase, based on the annotated LP information in
+the dataset, the corresponding standard LP character images were assembled to generate
+LP templates (𝑥1 in Figure 3) according to the standard character distribution layout of
+real LPs. Despite the use of LP templates, differences in the environment largely affect the
+texture and color of LPs presented in real images, and the perspective of the shot also
+leads to the tilt and distortion of LPs. To address this, the non-LP background (𝑥2 in Figure 3) was prepared by covering the LP region of the original image with a black mask
+based on its four vertices’ positions. In addition, a certain number of pixel rows were
+
+Figure3.3.The
+Thestructure
+structureof
+ofthe
+thegenerator
+generator of
+of LPDi
+LPDi GAN.
+GAN.
+Figure
+
+With input 𝑥2 , the EBP Module mainly focuses on the non-LP background information and the shape of the LP mask. As illustrated in Figure 4, the EBP Module extracts
+the compressed features (Feature-1 to Feature-4) by downsampling 𝑥2 using convolutions, which enable the module to capture complex lighting conditions and spatial features. The U-shaped structure effectively captures both high-level and low-level features,
+
+Feature-4 and concatenating it with Feature-3. This approach ensures that shallow features have more global information. The equation for upsampling is as follows:
+3×3 (𝑥)))
+𝑈𝑝(𝑥) = 𝜎 (𝐵𝑁 (𝑓𝑢𝑝
+
+Sensors 2024, 24, 4922
+
+(3)
+
+3×3
+4 ofthe
+16
+where 𝑓𝑢𝑝
+denotes the 3 × 3 transposed convolution kernel with stride 2. Finally,
+3
+1
+2
+4
+four features (𝐹𝐸𝐵𝑃 , 𝐹𝐸𝐵𝑃 , 𝐹𝐸𝐵𝑃 , 𝐹𝐸𝐵𝑃 ) are used as the output of the EBP Module.
+
+Figure4.4.The
+Thestructure
+structureof
+ofthe
+theEBP
+EBPModule.
+Module.
+Figure
+
+To
+help
+theModule
+generator
+learn torealizes
+generatethe
+LPs
+more extraction
+similar to real
+ones,
+standard
+LP
+The
+LPSE
+primarily
+feature
+of the
+original
+LP style
+templates
+werein
+constructed
+to provide
+oninput
+LP content.
+Firstly, a standard
+(𝑥3 ), as shown
+Figure 5. Similar
+to theinformation
+EBP Module,
+𝑥3 is compressed
+into four
+LP
+character
+imageconvolutions,
+set was prepared
+for each real
+LP character
+based on the
+production
+features
+through
+as described
+in Equation
+(2). However,
+since
+the LPSE
+standards
+for
+LPs.
+During
+the
+training
+phase,
+based
+on
+the
+annotated
+LP
+information
+in
+Module focuses on the pixel value of the original LP, the amount of information is less
+the
+dataset,
+the
+corresponding
+standard
+LP
+character
+images
+were
+assembled
+to
+generate
+compared to the EBP Module. Therefore, the network complexity of the LPSE Module is
+LP
+templates
+(x1 inin
+Figure
+3) according
+to parameters
+the standard
+character
+layout
+of
+reduced,
+resulting
+a smaller
+number of
+and
+a faster distribution
+operation speed.
+Conreal
+LPs. Despite
+the use
+of LP are
+templates,
+the environment
+affect the
+sequently,
+these four
+features
+directlydifferences
+used as theinoutput
+of the LPSElargely
+Module.
+texture and color of LPs presented in real images, and the perspective of the shot also leads
+to the tilt and distortion of LPs. To address this, the non-LP background (x2 in Figure 3) was
+prepared by covering the LP region of the original image with a black mask based on its
+four vertices’ positions. In addition, a certain number of pixel rows were randomly selected
+from the original LP to represent the LP style, with the number of rows being one-fifth
+of the height of the LP region. These pixels were then copied or truncated to resize to a
+shape of 3 × 256 × 256, which is x3 in Figure 3. With these three inputs, the encoder can not
+only learn how to generate LPs that match their content based on the LP templates but also
+produce LPs with appearance features similar to real ones, using the non-LP background
+and LP style.
+The encoder performs downsampling of the features through convolutions, while the
+decoder employs transposed convolutions for upsampling. The features of x1 are gradually
+compressed in the encoder, as illustrated by the solid cubes in Figure 3. To consider the
+background information of the sample and the pixel details of the original LP, the EBP
+Module
+LPSE of
+Module
+were
+integrated into the encoder, with the inputs being nonFigure 5.and
+Thethe
+structure
+the LPSE
+Module.
+LP background (x2 ) and LP style (x3 ), respectively. These two modules use convolutional
+operations for downsampling to extract features from x2 and x3 . However, as the number of
+convolution layers increases, the receptive field of the output features expands, potentially
+causing the final output to overly emphasize deeper features. To mitigate this, rather
+than merging the final output of the two modules with features extracted from x1 at the
+last stage of the encoder, LPDi GAN employs four fusion operations at different stages
+of downsampling. This strategy allows the encoder to effectively harness both shallow
+and deep features from x2 and x3 . The four different shapes of features at different stages
+produced by the EBP Module and LPSE Module are depicted by the dashed cubes in
+Figure 3. To enable the information interaction of these output features with those extracted
+from the LP template (x1 ) through downsampling, features at corresponding stages are
+fused by Equation (1):
+
+
+
+
+i
+i
+Fi+1 = σ BN f 1×1 Fi + FEBP
++ FLPSE
+, i = 1, . . . , 4
+(1)
+i
+i
+where i denotes the four stages in the encoder. Fi , FEBP
+and FLPSE
+are the features extracted
+i
+i
+from x1 , x2 , and x3 at stage i, respectively. At the same stage i, Fi , FEBP
+, and FLPSE
+have
+
+Sensors 2024, 24, x FOR PEER REVIEW
+
+Sensors 2024, 24, 4922
+
+5 of 16
+
+facilitating the seamless integration of the synthetic LPs with the background. Each
+5 of 16
+downsampling process can be described as follows:
+3×3 (𝑥)))
+𝐷𝑜𝑤𝑛(𝑥) = 𝜎 (𝐵𝑁(𝑓𝑑𝑜𝑤𝑛
+(2)
+the same shapes.
+denotes the convolution operation with a 1 × 1 kernel. The fused
+3×3
+where 𝑓𝑑𝑜𝑤𝑛
+the 3following
+× 3 convolution
+kernel with stride
+However,
+it is function
+inapprofeatures,
+Fi+1 , denotes
+are obtained
+Batch Normalization
+(BN)2.and
+activation
+priate(σ).
+for The
+these
+features
+(Feature-1
+to Feature-3)
+toare
+be fed
+used
+directly
+as outputsstage,
+of the
+EBP
+ReLU
+fused
+outputs
+of the first
+three stages
+into
+the subsequent
+while
+Module,
+as eachfused
+layeroutput
+can only
+perceive local
+information,
+leading
+percepthe
+final stage’s
+constitutes
+the ultimate
+output,
+whichtoispoor
+thenglobal
+forwarded
+to
+the
+Resblock
+withthis
+skipproblem,
+connections
+in the decoder.
+Thelayer
+final synthetic
+image,
+G ( x1 , x2 ,with
+x3 ),
+tion.
+To address
+the feature
+of a deeper
+is upsampled
+to connect
+3
+is
+generated
+upsampling.
+the
+feature ofthrough
+the previous
+layer. For example, 𝐹𝐸𝐵𝑃
+is obtained by upsampling the deeper
+With input
+x2 , the EBP Module
+mainly
+focuses
+on approach
+the non-LPensures
+background
+information
+Feature-4
+and concatenating
+it with
+Feature-3.
+This
+that shallow
+feaand
+shape
+ofglobal
+the LPinformation.
+mask. As illustrated
+in Figure
+4, the EBPisModule
+extracts the
+turesthe
+have
+more
+The equation
+for upsampling
+as follows:
+compressed features (Feature-1 to Feature-4) by downsampling x2 using convolutions,
+3×3 (𝑥)))
+𝑈𝑝(𝑥)
+= 𝜎 (𝐵𝑁
+(𝑓𝑢𝑝
+(3)
+which enable the module to capture
+complex
+lighting
+conditions and spatial features. The
+U-shaped structure effectively captures both high-level and low-level features, facilitating
+3×3
+where
+𝑓𝑢𝑝
+denotes theof3 the
+× 3synthetic
+transposed
+kernel withEach
+stride
+2. Finally, the
+the
+seamless
+integration
+LPsconvolution
+with the background.
+downsampling
+3
+1
+2
+4
+four features
+, 𝐹follows:
+𝐸𝐵𝑃 , 𝐹𝐸𝐵𝑃 as
+𝐸𝐵𝑃 , 𝐹𝐸𝐵𝑃 ) are used as the output of the EBP Module.
+process
+can be(𝐹
+described
+
+f 1×1
+
+
+
+
+3×3
+Down( x ) = σ BN f down
+(x)
+
+(2)
+
+3×3
+where f down
+denotes the 3 × 3 convolution kernel with stride 2. However, it is inappropriate
+for these features (Feature-1 to Feature-3) to be used directly as outputs of the EBP Module,
+as each layer can only perceive local information, leading to poor global perception. To
+address this problem, the feature of a deeper layer is upsampled to connect with the feature
+3
+of the previous layer. For example, FEBP
+is obtained by upsampling the deeper Feature-4
+and concatenating it with Feature-3. This approach ensures that shallow features have
+more global information. The equation for upsampling is as follows:
+
+
+
+3×3
+U p( x ) = σ BN f up
+(3)
+(x)
+3×3
+where
+the
+× EBP
+3 transposed
+Figure f4.upThedenotes
+structure
+of 3the
+Module. convolution kernel with stride 2. Finally, the four
+1 , F2 , F3 , F4 ) are used as the output of the EBP Module.
+features (FEBP
+EBP EBP EBP
+The
+realizes
+thethe
+feature
+extraction
+of the
+LP style
+(x3 ),
+TheLPSE
+LPSEModule
+Moduleprimarily
+primarily
+realizes
+feature
+extraction
+of original
+the original
+LP style
+as
+shown
+in
+Figure
+5.
+Similar
+to
+the
+EBP
+Module,
+input
+x
+is
+compressed
+into
+four
+features
+(𝑥3 ), as shown in Figure 5. Similar to the EBP Module, input
+𝑥3 is compressed into four
+3
+through
+as described
+in Equation
+(2). However,
+since the since
+LPSEthe
+Module
+features convolutions,
+through convolutions,
+as described
+in Equation
+(2). However,
+LPSE
+focuses
+the pixel
+of the
+original
+the amount
+of amount
+information
+is less compared
+Moduleon
+focuses
+on value
+the pixel
+value
+of theLP,
+original
+LP, the
+of information
+is less
+to
+the EBP to
+Module.
+the network
+of the LPSE
+reduced,
+compared
+the EBPTherefore,
+Module. Therefore,
+thecomplexity
+network complexity
+of Module
+the LPSEisModule
+is
+resulting
+a smaller
+parameters
+and a faster
+operation
+speed. Consequently,
+reduced, in
+resulting
+in number
+a smallerofnumber
+of parameters
+and
+a faster operation
+speed. Conthese
+four features
+arefeatures
+directly are
+used
+as the used
+output
+the
+LPSE of
+Module.
+sequently,
+these four
+directly
+asof
+the
+output
+the LPSE Module.
+
+Figure5.5. The
+The structure
+structureof
+ofthe
+theLPSE
+LPSEModule.
+Module.
+Figure
+
+The primary purpose of the discriminator is to engage in an adversarial game with
+the generator. The generator creates synthetic images, while the discriminator’s role is to
+distinguish between real and synthetic images. As illustrated in Figure 6, the discriminator
+
+Sensors 2024, 24, x FOR PEER REVIEW
+
+Sensors 2024, 24, 4922
+
+6 of 16
+
+The primary purpose of the discriminator is to engage in an adversarial game6with
+of 16
+the generator. The generator creates synthetic images, while the discriminator’s role is to
+distinguish between real and synthetic images. As illustrated in Figure 6, the discriminator receives
+types
+of inputs:
+images
+the original
+dataset
+(𝑦)images
+and images
+proreceives
+twotwo
+types
+of inputs:
+real real
+images
+fromfrom
+the original
+dataset
+(y) and
+produced
+duced
+by the generator
+Theseimages
+input images
+are processed
+by
+the generator
+G ( x1 , x2𝐺(𝑥
+, x3 1)., 𝑥These
+are processed
+throughthrough
+a seriesaofseries
+con2 , 𝑥3 ). input
+of convolutional
+progressively
+extract
+features
+at different
+levels
+of abstracvolutional
+layers,layers,
+whichwhich
+progressively
+extract
+features
+at different
+levels
+of abstraction.
+tion. During
+this process,
+the spatial
+resolution
+of the
+features
+decreases
+while
+number
+During
+this process,
+the spatial
+resolution
+of the
+features
+decreases
+while
+thethe
+number
+of
+of feature
+channels
+increases.
+The
+extractedfeatures
+featuresare
+aresubsequently
+subsequentlymapped
+mappedto
+toaa32
+32 ×
+× 32
+feature
+channels
+increases.
+The
+extracted
+patch through further
+further convolutional
+convolutional operations. The final decision of whether an input
+image is real or synthetic
+synthetic is made
+made based
+based on this
+this patch,
+patch, and
+and the
+the classification
+classification is achieved
+using the Sigmoid activation function. The
+The discriminator
+discriminator is
+is trained
+trained to
+to maximize
+maximize its
+its accuaccuracy in identifying real images as real and synthetic images as fake, thereby continually
+challenging the generator to produce
+produce more
+more realistic
+realistic images.
+images.
+
+Figure 6. The structure of the discriminator of LPDi GAN.
+
+2.3.
+Model Training
+Training
+2.3. Model
+In
+G processes
+the LP
+x1 , non-LP
+background
+In this
+thisexperiment,
+experiment,the
+thegenerator
+generator
+𝐺 processes
+thetemplate
+LP template
+𝑥 , non-LP
+back′ , denoted as G : { x , x1 , x } → y′ . The
+xground
+,
+and
+LP
+style
+x
+to
+produce
+the
+synthetic
+image
+y
+′
+2
+3 LP style 𝑥
+1 𝑦2 , 3 denoted as
+𝑥2 , and
+to
+produce
+the
+synthetic
+image
+3
+discriminator
+used to judge whether
+input
+imagewhether
+is real orthe
+fake.
+𝐺: {𝑥1 , 𝑥2 , 𝑥3 } →D𝑦is′ . then
+The discriminator
+𝐷 is thenthe
+used
+to judge
+input image is
+The
+efficacy
+of
+the
+discriminator
+in
+distinguishing
+between
+real
+and
+synthetic
+images
+real or fake.
+was evaluated
+using
+binary cross-entropy
+loss, as depicted
+in Equation
+(4). Here,
+q
+The efficacy
+of thea discriminator
+in distinguishing
+between real
+and synthetic
+images
+represents the probability assigned by the discriminator to an input image, ranging from 0
+was evaluated using a binary cross-entropy loss, as depicted in Equation (4). Here, 𝑞 repto 1, while p is the ground truth label (0 for fake, 1 for real).
+resents the probability assigned by the discriminator to an input image, ranging from 0 to
+1, while 𝑝 is the ground truth
+(0 for
+real).
+L = label
+−( p log
+q +fake,
+(4)
+(1 −1pfor
+) log
+(1 − q))
+
+𝐿 = −(𝑝 log 𝑞 + (1 −n𝑝) log(1 − 𝑞))o
+(4)
+(1)
+(m)
+It is assumed that the LP template X1 : x1 , . . . , x1
+, the non-LP background
+nIt is assumedo that the LP templaten 𝑋 : {𝑥 (1) , … , 𝑥o(𝑚) } , the non-LP background
+(1)
+(m)
+(1)
+(m)
+X2 : x 2 , . . . , x 2
+, and the LP style X3 : x31 , . .1. , x3 1 are obtained from real samples
+(1)
+(𝑚)
+(1)
+(𝑚)
+n , … , 𝑥 } , oand the LP style 𝑋 : {𝑥 n , … , 𝑥 } areo obtained from real samples
+𝑋2 : {𝑥
+3
+(1) 3
+(m)
+2
+2
+3
+X : x (1) , . . . , x (m) . The real LP images Xr : (1)
+xr , . . .(𝑚)
+, xr
+can be obtained directly from
+(1)
+(𝑚)
+𝑋: {𝑥 , … , 𝑥 } . The real LP images 𝑋𝑟 : {𝑥𝑟 , … , 𝑥𝑟 } can be obtained directly from
+these real samples. During the training of the discriminator, if a sample is derived from
+these
+real
+During
+the training of the discriminator, if a sample is derived from
+the
+real
+LPsamples.
+image, X
+r , the ground truth is set to 1. The corresponding loss equation is
+thefollows:
+real LP image, 𝑋𝑟 , the ground truth is set to 1. The corresponding loss equation is as
+as
+follows:
+−(1· log D ( xr ) + (1 − 1)· log(1 − D ( xr ))) = − log D ( xr )
+(5)
+−(1 ∙ log(6)
+𝐷(𝑥
+− 𝐷(𝑥𝑟 )))in=the
+− log
+𝐷(𝑥
+(5)
+Similarly, Equation
+represents
+the∙ log(1
+loss equation
+case
+that
+𝑟 ) + (1 − 1)
+𝑟 ) the input is the
+generator’s synthetic output.
+Similarly, Equation (6) represents the loss equation in the case that the input is the
+generator’s synthetic
+−(0· logoutput.
+D ( G ( x1 , x2 , x3 )) + (1 − 0)· log(1 − D ( G ( x1 , x2 , x3 ))))
+(6)
+= − log(1 − D ( G ( x , x , x )))
+− (0 ∙ log 𝐷(𝐺(𝑥1 , 𝑥2 , 𝑥3 )) + (1 − 0) ∙1log2(13− 𝐷(𝐺(𝑥1 , 𝑥2 , 𝑥3 ))))
+(6)
+Therefore, the loss function
+LPDi
+in the
+process
+= of
+− log
+− 𝐷(𝐺(𝑥
+, 𝑥3 ))) of updating the discriminator
+(1GAN
+1 , 𝑥2
+is as follows:
+Loss D = −
+
+1
+m
+
+m
+
+∑ [log( D(xr )) + log(1 − D(G(x1 , x2 , x3 )))]
+
+i =1
+
+(7)
+
+Sensors 2024, 24, 4922
+
+7 of 16
+
+During the generator’s update phase, the parameters of the discriminator are frozen.
+The generator’s objective is to deceive the discriminator by producing synthetic images
+that the discriminator perceives as real, ideally leading to D ( G ( x1 , x2 , x3 )) approaching the
+value of 1. The corresponding loss function is given by:
+LossG = −
+
+1
+m
+
+m
+
+∑ log(1 − D(G(x1 , x2 , x3 )))
+
+(8)
+
+i =1
+
+Equations (7) and (8) are combined into a composite loss function L1 , as follows:
+
+L1 ( G, D ) = Exr [log D ( xr )] + Ex1 ,x2 ,x3 [log(1 − D ( G ( x1 , x2 , x3 )))]
+
+(9)
+
+To enhance the quality of the synthetic images produced, it is crucial to measure the
+discrepancy between the generator’s output and the original image. This was achieved by
+calculating the L1 norm, as shown in Equation (10):
+
+L L1 = Ex1 ,x2 ,x3 ,y [∥y − G ( x1 , x2 , x3 )∥1 ]
+
+(10)
+
+In summary, to describe the adversarial process of the generator and the discriminator,
+the objective of LPDi GAN can be expressed as follows:
+G ∗ = minmaxL1 ( G, D ) + λL L1
+G
+
+D
+
+(11)
+
+3. Results and Discussion
+3.1. Ablation Study
+This paper introduces LPDi GAN, which integrates the EBP Module and LPSE Module.
+To evaluate the contribution of these modules, a baseline model devoid of the EBP Module
+and the LPSE Module was established. An ablation study was conducted to further
+demonstrate the effectiveness of different modules, with the results presented in Table 1.
+The models involved in the experiments included the baseline model, the model with
+only the EBP Module (baseline + EBP), the model with only the LPSE Module (baseline +
+LPSE), and the complete LPDi GAN. The LPIPS metric based on deep features was used to
+evaluate model performance, as it can accurately reflect the perceptual similarity between
+two images. The experiment measured the perceptual similarity between the de-identified
+datasets created by the various models and the original datasets. A lower LPIPS value
+indicated a higher perceptual similarity between the two images. The experimental results
+showed that the baseline model performed the worst. Introducing the EBP Module or the
+LPSE Module significantly improved the perceptual similarity between the datasets. The
+simultaneous use of both modules yielded the best results, with the lowest LPIPS value of
+0.25, demonstrating that the de-identified dataset generated by LPDi GAN more closely
+mirrored the distribution of the original dataset. These results validated the effectiveness
+of the EBP Module and the LPSE Module.
+Additionally, Figure 7 presents several samples to further illustrate the effects of the
+two modules on the visual outcomes of synthetic LPs. In Figure 7, every column of images
+is generated by different models. In the second column of Figure 7, the images generated
+by the baseline model (without the EBP Module and the LPSE Module) exhibit a distinct
+horizontal alignment tendency, lacking the necessary perspective distortion that is crucial
+for seamless integration with the background. Furthermore, the characters in these images
+suffer from abnormal distortion and blurriness, which significantly reduces the quality of
+the synthetic LPs. By incorporating the EBP Module into the baseline model (as shown
+in the third column of Figure 7), the synthetic LPs achieved significant advancements in
+angle adjustment, basically matching the tilt angles of the original LPs. This indicated
+that the EBP Module enabled the generator to learn the angular information of the LPs.
+Additionally, the EBP Module effectively reduced the brightness discrepancies between
+the synthetic LPs and the background. However, there still existed the issue of distorted
+
+Sensors 2024, 24, 4922
+
+the third column of Figure 7), the synthetic LPs achieved significant advancements in angle adjustment, basically matching the tilt angles of the original LPs. This indicated that
+the EBP Module enabled the generator to learn the angular information of the LPs. Addi8 of 16
+tionally, the EBP Module effectively reduced the brightness discrepancies between the
+synthetic LPs and the background. However, there still existed the issue of distorted and
+blurry
+character
+content.
+Integrating
+the LPSE
+Module
+into into
+the baseline
+model
+(as deand blurry
+character
+content.
+Integrating
+the LPSE
+Module
+the baseline
+model
+(as
+picted
+in the
+fourth
+column
+of Figure
+7) resulted
+in a noticeable
+improvement
+in thein
+qualdepicted
+in the
+fourth
+column
+of Figure
+7) resulted
+in a noticeable
+improvement
+the
+ity
+of character
+generation
+in the
+synthetic
+images,
+presenting
+quality
+of character
+generation
+in the
+synthetic
+images,
+presentingclearer
+clearerand
+andmore
+more accurate
+accurate
+character content. Yet
+Yet the
+the issues
+issues of
+of abnormal
+abnormal lighting
+lighting and
+and perspective
+perspectivedistortion
+distortion persisted,
+persisted,
+particularly in the first, second, and fifth row of the fourth column. LPDi GAN integrated
+modules, which
+which not
+not only excelled
+excelled in the quality of character generation but also
+both modules,
+demonstrated superior capability in angle adjustment and background perception.
+perception.
+
+Figure 7.
+7. Visualization
+Visualizationofofthe
+thegenerated
+generatedimages
+images
+using
+different
+modules.
+column
+shows
+Figure
+using
+different
+modules.
+TheThe
+firstfirst
+column
+shows
+the
+the original
+image.
+second
+column
+shows
+images
+generatedthrough
+throughthe
+thebaseline
+baselinemodel,
+model, which
+original
+image.
+TheThe
+second
+column
+shows
+images
+generated
+does not include the EBP Module and the LPSE Module. The third column shows images generated
+through the baseline model with the EBP Module. The fourth column shows images generated
+through the baseline model with the LPSE Module. The fifth column shows images generated
+through LPDi GAN.
+
+Sensors 2024, 24, 4922
+
+does not include the EBP Module and the LPSE Module. The third column shows images generated
+through the baseline model with the EBP Module. The fourth column shows images generated
+through the baseline model with the LPSE Module. The fifth column shows images generated
+9 of 16
+through LPDi GAN.
+Table 1. The results of LPIPS using different combination of the EBP Module and the LPSE Module.
+Table 1. The results of LPIPS using different combination of the EBP Module and the LPSE Module.
+
+LPIPS
+LPIPS
+
+Baseline
+Baseline
+0.33
+0.33
+
+Baseline + EBP Baseline + LPSE
+Baseline + EBP
+Baseline + LPSE
+0.26
+0.26
+0.26
+
+0.26
+
+LPDi GAN
+LPDi GAN
+0.25
+0.25
+
+3.2. Effectiveness of Network Structure
+3.2. Effectiveness of Network Structure
+The elaborate LPDi GAN is capable of generating synthetic images with specified
+The elaborate
+GAN isofcapable
+generating
+images
+with specified
+characters
+based onLPDi
+the content
+the LP of
+template.
+Thesynthetic
+EBP module
+enhances
+the intecharacters
+based
+on
+the
+content
+of
+the
+LP
+template.
+The
+EBP
+module
+enhances
+integration of the synthetic LPs with the background by perceiving environmental the
+lighting
+gration
+of
+the
+synthetic
+LPs
+with
+the
+background
+by
+perceiving
+environmental
+lighting
+and the original LPs’ geometric features, while the LPSE module improves the quality of
+and
+the original
+geometric
+features,
+while
+LPSE module
+improves
+the characters
+on LPs’
+the synthetic
+LPs
+by learning
+thethe
+features
+of the original
+LPs.the
+Thequality
+experof
+the
+characters
+on
+the
+synthetic
+LPs
+by
+learning
+the
+features
+of
+the
+original
+The
+iments below evaluated the controllability of character generation, backgroundLPs.
+percepexperiments
+below
+evaluated
+the
+controllability
+of
+character
+generation,
+background
+pertion, angle adjustment capability, and adaptability to different LP sizes, demonstrating
+ception,
+angle
+adjustment
+capability,
+and
+adaptability
+to
+different
+LP
+sizes,
+demonstrating
+the effectiveness of the LPDi GAN structure.
+the effectiveness of the LPDi GAN structure.
+3.2.1. Controllability of Character Generation
+3.2.1. Controllability of Character Generation
+When de-identifying the LP in a sample using LPDi GAN, an LP template with a
+When de-identifying the LP in a sample using LPDi GAN, an LP template with a
+random
+combination of characters is used as input to control the characters of the synrandom combination of characters is used as input to control the characters of the synthetic
+thetic
+LP.
+shows
+some examples
+of the generated
+images.
+The
+results that
+indicated
+LP. Figure Figure
+8 shows8 some
+examples
+of the generated
+images. The
+results
+indicated
+LPDi
+that
+LPDi
+GAN
+successfully
+generated
+the
+corresponding
+LP
+characters,
+producing
+clear
+GAN successfully generated the corresponding LP characters, producing clear synthetic
+synthetic
+for eachLPrandom
+LPinput.
+template
+This
+proved
+that thegeneration
+character genimages
+forimages
+each random
+template
+Thisinput.
+proved
+that
+the character
+was
+eration
+was
+controllable
+and
+that
+the
+LP
+template
+mechanism
+in
+LPDi
+GAN
+controllable and that the LP template mechanism in LPDi GAN was rational.was rational.
+Additionally,an
+anexperiment
+experimentwas
+wasconducted
+conductedtotofurther
+furtherdemonstrate
+demonstratethe
+thecontrollability
+controllabilAdditionally,
+ity
+of
+character
+generation
+by
+LPDi
+GAN.
+First,
+10,000
+test
+samples
+were
+randomly
+seof character generation by LPDi GAN. First, 10,000 test samples were randomly selected
+lected
+to
+apply
+LPDi
+GAN
+to
+generate
+synthetic
+LPs
+based
+on
+random
+LP
+templates.
+Then,
+to apply LPDi GAN to generate synthetic LPs based on random LP templates. Then, the
+the characters
+of synthesized
+the synthesized
+plates
+compared
+the corresponding
+templates.
+characters
+of the
+plates
+werewere
+compared
+withwith
+the corresponding
+templates.
+The
+The results
+showed
+that among
+the 10,000
+synthetic
+LPs, 141
+onlyhad
+141character
+had character
+discrepresults
+showed
+that among
+the 10,000
+synthetic
+LPs, only
+discrepancies
+anciestheir
+withcorresponding
+their corresponding
+templates.
+In141
+these
+141 samples,
+135 synthetic
+LPs
+had a
+with
+templates.
+In these
+samples,
+135 synthetic
+LPs had
+a single
+single
+character
+error,
+and
+the
+remaining
+6
+LPs
+had
+two
+character
+errors.
+Therefore,
+LPDi
+character error, and the remaining 6 LPs had two character errors. Therefore, LPDi GAN
+GAN
+successfully
+generated
+characters
+for
+98.6%
+of
+the
+test
+samples,
+proving
+the
+controlsuccessfully generated characters for 98.6% of the test samples, proving the controllability
+lability
+of character
+generation
+in LPDi
+LPs by
+LPDi GAN.
+of
+character
+generation
+in LPs by
+GAN.
+
+Figure 8. Cont.
+
+Sensors 2024,
+2024, 24,
+24, 4922
+x FOR PEER REVIEW
+Sensors
+
+10 of 16
+10 of 16
+
+Figure 8.8.The
+Theresults
+resultsofof
+controlling
+different
+LP characters
+are synthesized
+the background.
+same backFigure
+controlling
+LP:LP:
+different
+LP characters
+are synthesized
+in thein
+same
+ground.
+The
+first
+column
+shows
+the
+original
+images.
+The
+rest
+are
+the
+synthetic
+images
+The first column shows the original images. The rest are the synthetic images generated withgenerated
+different
+with different LP templates.
+LP templates.
+
+3.2.2. Background Perception
+Background perception
+perception is
+is mainly
+mainly reflected
+reflected in
+in the sensitivity
+sensitivity to the illumination of the
+Background
+composite image, as the consistency of the overall environment makes the image more
+natural and realistic.
+realistic. In the HSV color space, the V channel (value) indicates the brightness
+natural
+of the image. In this part of the experiment, the value of the sample was adjusted to two
+other levels, lower and higher, by multiplying the original
+original value
+value by
+by aa conversion
+conversion factor.
+factor.
+The value of the original sample represented the normal level, while the lower and higher
+levels referred to conversion factors of 0.5 and 1.5, respectively.
+respectively. The values of the original
+LP and the generated LP were calculated, and the experimental results of several samples
+are shown in Figure 9. Each row shows a set of images under one kind of environmental
+lighting level.
+level. Among
+Amongthem,
+them,the
+thevalues
+values
+synthetic
+image
+original
+image
+ofof
+thethe
+synthetic
+image
+andand
+thethe
+original
+image
+are
+Sensors 2024, 24, x FOR PEER REVIEW
+11 of
+are
+close
+to each
+other,
+illumination
+appears
+similar
+when
+viewed
+by
+the16
+veryvery
+close
+to each
+other,
+andand
+theirtheir
+illumination
+appears
+similar
+when
+viewed
+by the
+huhuman
+eye.
+man eye.
+In order to better demonstrate the ability to perceive the background information of
+the whole dataset, the values of all samples were calculated. Table 2 shows the mean value
+of synthetic and original images at three levels. The mean value of the de-identification
+dataset and the original dataset were almost the same at the lower level and normal level,
+differing by 3 and 1, respectively. The difference in the mean value at the higher level was
+less than 10, which was considered equally excellent, although slightly larger than others.
+These results indicated that LPDi GAN has the ability to perceive and adapt to the background lighting conditions.
+Table 2. Average value of all samples in the original and de-identification datasets under different
+lighting conditions.
+
+Average Value
+Synthetic
+Ground Truth
+Lower
+70
+73
+Figure9.
+9. Comparison
+truth
+and
+synthetic
+LPsLPs
+under
+different
+lighting
+conFigure
+Comparison of
+ofthe
+thevalue
+valueofofground
+ground
+truth
+and
+synthetic
+under
+different
+lighting
+Normal
+58
+59
+ditions.
+conditions.
+Higher
+37
+29
+3.2.3. Angle Adjustment Capability
+Level
+
+The input of the EBP Module, the non-LP background, includes the mask information
+of the LP area, providing the geometric features of the LP. This enables the generator to
+learn and synthesize the corresponding tilt and perspective angles of the LP. The synthetic
+images and the corresponding original images at different ranges of tilt angles are shown
+in Figure 10. The synthetic images successfully adjusted the tilt angle of the LP while
+
+Sensors 2024, 24, 4922
+
+11 of 16
+
+Sensors 2024, 24, x FOR PEER REVIEW
+
+11 of 16
+
+In order to better demonstrate the ability to perceive the background information of
+the whole dataset, the values of all samples were calculated. Table 2 shows the mean value
+of synthetic and original images at three levels. The mean value of the de-identification
+dataset and the original dataset were almost the same at the lower level and normal level,
+differing by 3 and 1, respectively. The difference in the mean value at the higher level
+was less than 10, which was considered equally excellent, although slightly larger than
+others. These results indicated that LPDi GAN has the ability to perceive and adapt to the
+background lighting conditions.
+Table 2. Average value of all samples in the original and de-identification datasets under different
+lighting conditions.
+Level
+
+Average Value
+Synthetic
+
+Ground Truth
+
+Lower
+70
+73
+Normal
+58
+59
+Figure 9. Comparison of the value of ground truth and synthetic LPs under different lighting conHigher
+37
+29
+ditions.
+
+3.2.3. Angle Adjustment Capability
+The input of the EBP Module, the non-LP
+non-LP background,
+background, includes the mask information
+of the LP area, providing the geometric features of the LP.
+LP. This
+This enables
+enables the
+the generator
+generator to
+learn and synthesize the corresponding tilt and perspective angles of the LP. The synthetic
+images and the corresponding original images at different ranges of tilt angles are shown
+in Figure 10.
+The synthetic
+synthetic images
+images successfully
+successfully adjusted
+adjusted the
+the tilt
+tilt angle of the LP while
+10. The
+maintaining the clarity of the characters, demonstrating that LPDi GAN has the capability
+to adjust the angle of LPs.
+
+different ranges
+ranges of
+of tilt
+tilt angles.
+angles.
+Figure 10. Comparison of original and synthetic LPs at different
+
+3.2.4.
+Adaptability to
+to Different
+Different Size
+3.2.4. Adaptability
+Size
+The
+width
+ratio
+of
+the
+LP
+to
+the
+size
+of of
+thethe
+LPLP
+in the
+image.
+Based
+on
+The width ratio of the LP tothe
+theimage
+imagereflects
+reflects
+the
+size
+in the
+image.
+Based
+this
+ratio,
+the
+dataset
+could
+be
+divided
+into
+four
+size
+ranges:
+0%~25%,
+25%~50%,
+50%~75%,
+on this ratio, the dataset could be divided into four size ranges: 0%~25%, 25%~50%,
+
+50%~75%, and 75%~100%. Figure 11 shows the results of LPDi GAN for different LP sizes.
+In each section, the first row contains the synthetic images, and the second row contains
+
+Sensors 2024, 24, 4922
+Sensors 2024, 24, x FOR PEER REVIEW
+
+12 of 16
+12 of 16
+
+and 75%~100%. Figure 11 shows the results of LPDi GAN for different LP sizes. In each
+section,
+the first
+row contains
+the synthetic
+andGAN
+the second
+row contains
+the original
+the original
+images.
+The results
+indicatedimages,
+that LPDi
+can effectively
+handle
+diverse
+images.
+indicated
+thatsynthetic
+LPDi GAN
+effectively
+sizes and
+LP sizesThe
+andresults
+successfully
+create
+LPscan
+that
+maintainhandle
+fidelitydiverse
+to theirLP
+original
+disuccessfully
+create
+synthetic
+LPs
+that
+maintain
+fidelity
+to
+their
+original
+dimensions.
+mensions.
+
+Figure 11.
+11. Comparison of original and
+and synthetic
+synthetic images
+images with
+with different
+different width
+width ratios.
+ratios.
+Figure
+
+3.3.
+3.3. Evaluation
+Evaluation of
+of Similarity
+Similarity
+To
+To substantiate
+substantiate the
+the high
+high perceptual
+perceptual similarity
+similarity between
+between the
+the original
+original dataset
+dataset and
+and the
+the
+de-identified
+images
+generated
+by
+LPDi
+GAN,
+a
+comparative
+analysis
+was
+conducted
+using
+de-identified images generated by LPDi GAN, a comparative analysis was conducted usthe
+metric
+against
+several
+other
+existing
+LP de-identification
+methods.
+Figure
+12
+ing LPIPS
+the LPIPS
+metric
+against
+several
+other
+existing
+LP de-identification
+methods.
+Figure
+presents
+some
+examples
+from
+various
+de-identification
+techniques,
+with
+the
+LPIPS
+metric
+12 presents some examples from various de-identification techniques, with the LPIPS metcalculated
+individually
+for each
+sample.
+Notably,
+the LPIPS
+values
+of LPDi
+GAN
+werewere
+the
+ric calculated
+individually
+for each
+sample.
+Notably,
+the LPIPS
+values
+of LPDi
+GAN
+lowest
+among
+the
+compared
+methods.
+This
+indicated
+that
+LPDi
+GAN
+achieved
+the
+most
+the lowest among the compared methods. This indicated that LPDi GAN achieved the
+effective
+perceptual
+similarity
+between
+the synthesized
+and original
+images. Furthermore,
+most effective
+perceptual
+similarity
+between
+the synthesized
+and original
+images. Furthe
+actual
+effects
+of
+some
+de-identification
+methods
+were
+not
+ideal
+because
+content
+thermore, the actual effects of some de-identification methods were not
+ideal the
+because
+the
+of
+the
+original
+LPs
+could
+still
+be
+roughly
+discerned
+by
+the
+human
+eye,
+for
+example,
+the
+content of the original LPs could still be roughly discerned by the human eye, for example,
+samples treated with the Gaussian Blur method in the first row and the Mean Blur method
+the samples treated with the Gaussian Blur method in the first row and the Mean Blur
+in the second row. Thus, these LP de-identification methods failed to provide complete
+method in the second row. Thus, these LP de-identification methods failed to provide
+privacy protection.
+complete privacy protection.
+For a comprehensive and precise assessment of the perceptual similarity across these
+For a comprehensive and precise assessment of the perceptual similarity across these
+methods, the mean LPIPS values for the entire dataset were calculated and are presented in
+methods, the mean LPIPS values for the entire dataset were calculated and are presented
+Table 3. The results clearly demonstrated that the proposed LPDi GAN holds an absolute
+in Table 3. The results clearly demonstrated that the proposed LPDi GAN holds an absoadvantage with the lowest LPIPS value of 0.25. LPDi GAN not only ensured complete
+lute advantage with the lowest LPIPS value of 0.25. LPDi GAN not only ensured complete
+privacy protection but also maintained an exceptional level of perceptual similarity between
+privacy protection but also maintained an exceptional level of perceptual similarity bethe synthetic images and the original images.
+tween the synthetic images and the original images.
+
+Sensors 2024,
+2024, 24,
+24, 4922
+x FOR PEER REVIEW
+Sensors
+
+13
+16
+13 of
+of 16
+
+Figure 12.
+12. Comparison of LPIPS
+LPIPS values
+values for different
+different LP
+LP de-identification
+de-identification methods.
+methods.
+Figure
+Table
+Table 3.
+3. Average
+Average LPIPS
+LPIPS values
+values for
+for different
+different LP
+LP de-identification
+de-identification methods.
+methods.
+Mean Blur
+LPIPS
+
+0.34
+
+MeanBlur
+Blur Median
+Blur
+Blur
+Blur ObscuredProposed
+Proposed
+Median
+Gaussian
+BlurGaussian
+Motion
+BlurMotionObscured
+LPIPS
+
+0.34
+0.27
+
+0.27
+0.34
+
+0.340.34
+
+0.34 0.55
+
+0.55
+
+0.250.25
+
+3.4. Data Availability
+3.4. Data Availability
+Character recognition experiments were designed to verify whether the utility of the
+Character recognition experiments were designed to verify whether the utility of the
+original dataset was preserved in the de-identified dataset generated from LPDi GAN. An
+original dataset was preserved in the de-identified dataset generated from LPDi GAN.
+efficient character recognition network, CRNN, was trained on the original and de-idenAn efficient character recognition network, CRNN, was trained on the original and detified datasets independently. The results of the character recognition experiments are deidentified datasets independently. The results of the character recognition experiments
+tailed
+in Table
+4. The4.accuracy
+rates rates
+for the
+derived
+fromfrom
+the original
+andand
+deare
+detailed
+in Table
+The accuracy
+fortest
+the sets
+test sets
+derived
+the original
+identified
+datasets
+were
+97.16%
+and
+97.62%,
+respectively,
+which
+were
+very
+close.
+The
+rede-identified datasets were 97.16% and 97.62%, respectively, which were very close. The
+sults
+indicated
+that
+the
+de-identified
+dataset
+maintained
+a
+high
+degree
+of
+utility
+similar
+to
+results indicated that the de-identified dataset maintained a high degree of utility similar to
+that of
+of the
+the original
+original dataset,
+dataset, ensuring
+ensuring that
+that the
+process did
+did not
+not significantly
+that
+the de-identification
+de-identification process
+significantly
+compromise
+the
+dataset’s
+practical
+applicability.
+compromise the dataset’s practical applicability.
+Table 4. LP character recognition results for the original and the de-identification dataset.
+Table 4. LP character recognition results for the original and the de-identification dataset.
+
+Accuracy
+Accuracy
+
+Original Dataset
+Original Dataset
+97.16%
+97.16%
+
+De-Identification Dataset
+De-Identification Dataset
+97.62%
+97.62%
+
+3.5. Practicality of the Proposed Method
+3.5. Practicality of the Proposed Method
+In the CCPD2019 dataset, LPs featuring white characters on a blue background are
+In the
+CCPD2019
+dataset,
+LPs featuring
+white
+characters
+on of
+a blue
+are
+typically
+associated
+with
+traditional
+fuel vehicles.
+With
+the advent
+new background
+energy vehicles,
+typically
+associated
+with
+traditional
+fuel
+vehicles.
+With
+the
+advent
+of
+new
+energy
+vehicles,
+the scope of LPDi GAN can be extended to the CCPD2020 dataset. This dataset includes
+the
+LPDi
+GAN canset
+beagainst
+extended
+to the CCPD2020
+This dataset
+includes
+LPsscope
+with of
+black
+characters
+a dynamic
+white anddataset.
+green gradient
+background.
+LPs
+with
+characters
+set against a results
+dynamic
+and green
+background.
+Figure
+13 black
+presents
+the de-identification
+onwhite
+CCPD2020,
+with gradient
+the first row
+showing
+Figure
+13
+presents
+the
+de-identification
+results
+on
+CCPD2020,
+with
+the
+first
+row
+showing
+the synthetic images and the second row showing the corresponding original images.
+The
+the
+synthetic
+and the
+the
+corresponding
+original
+images.
+The
+characters
+in images
+the synthetic
+LPsecond
+imagesrow
+areshowing
+clear, and
+the
+LP background’s
+green
+and white
+characters
+the synthetic
+LP images
+are clear,
+and the LP
+background’s
+and white
+gradient isin
+similar
+to the original
+LP. This
+demonstrated
+that
+LPDi GAN green
+is not only
+effecgradient is similar to the original LP. This demonstrated that LPDi GAN is not only effective
+tive for LPs of traditional fuel vehicles but also adaptable to the unique characteristics of
+for LPs of traditional fuel vehicles but also adaptable to the unique characteristics of LPs of
+LPs of new energy vehicles.
+new energy vehicles.
+
+Sensors2024,
+2024,24,
+24,4922
+x FOR PEER REVIEW
+Sensors
+
+14
+16
+14 of
+of 16
+
+Figure 13.
+13. De-identification
+De-identification results
+results of
+of LPDi
+LPDi GAN
+GAN on
+on CCPD2020
+CCPD2020dataset.
+dataset.
+Figure
+
+4.
+4. Conclusions
+Conclusions
+In
+In this
+this paper,
+paper, aa novel
+novel LP
+LP de-identification
+de-identification method,
+method, LPDi
+LPDi GAN,
+GAN, is
+is proposed
+proposed to
+to protect
+protect
+LP
+LP privacy
+privacy in
+in datasets.
+datasets. The LP characters
+characters of
+of the
+the synthetic
+synthetic images
+images can
+can be
+be controlled
+controlled using
+using
+LP
+templates,
+allowing
+for
+manual
+editing
+of
+the
+characters.
+The
+network
+also
+enhances
+LP templates, allowing for manual editing of the characters. The network also enhances
+background
+background perception
+perception using
+using the
+the EBP
+EBP Module
+Module and
+and improves
+improves the
+the quality
+quality of
+of generated
+generated
+characters
+making
+synthetic
+images
+perceptually
+similar
+to the
+charactersusing
+usingthe
+theLPSE
+LPSEModule,
+Module,
+making
+synthetic
+images
+perceptually
+similar
+toreal
+the
+images.
+The experimental
+results
+demonstrate
+that that
+our method,
+which
+ensures
+complete
+real images.
+The experimental
+results
+demonstrate
+our method,
+which
+ensures
+comprivacy
+protection,
+produces
+de-identified
+datasets
+with high
+utility.
+plete privacy
+protection,
+produces
+de-identified
+datasets
+withdata
+high
+data Consequently,
+utility. Conseour
+method
+can
+be
+applied
+to
+a
+wide
+range
+of
+transportation
+datasets,
+allowing
+scholars
+to
+quently, our method can be applied to a wide range of transportation datasets,
+allowing
+conduct
+various
+research
+tasks
+without
+concern
+about
+the
+impact
+of
+de-identified
+data
+on
+scholars to conduct various research tasks without concern about the impact of de-identitask
+fied outcomes.
+data on task outcomes.
+In
+In this
+this study,
+study, we
+we explored
+explored the
+the angle
+angle adjustment
+adjustment capability
+capability of
+of LPDi
+LPDi GAN.
+GAN. However,
+However,
+due
+to
+the
+limitations
+of
+the
+dataset,
+it
+was
+challenging
+to
+verify
+whether
+the
+proposed
+due to the limitations of the dataset, it was challenging to verify whether the proposed
+method
+method can
+can work
+work effectively
+effectively under
+under large
+large tilt
+tilt angles.
+angles. In
+In future
+future work,
+work, we
+we plan
+plan to
+to create
+create aa
+large-scale
+dataset
+with
+large
+tilt
+angles
+and
+improve
+the
+network
+to
+learn
+these
+features,
+large-scale dataset with large tilt angles and improve the network to learn these features,
+enabling
+enabling the
+the de-identification
+de-identification process
+processto
+toadapt
+adaptto
+tomore
+morediverse
+diverseapplication
+applicationscenarios.
+scenarios.
+Additionally, we recognize the potential misuse of our method for malicious purposes.
+Additionally, we recognize the potential misuse of our method for malicious purTherefore, deepfake detection of LPs is a planned follow-up task. Through LPDi GAN,
+poses. Therefore, deepfake detection of LPs is a planned follow-up task. Through LPDi
+we can generate de-identified datasets based on the original datasets, providing valuable
+GAN, we can generate de-identified datasets based on the original datasets, providing
+data resources for LP deepfake detection. Utilizing these data, we can explore the domain
+valuable data resources for LP deepfake detection. Utilizing these data, we can explore
+similarities and differences between the two datasets and develop a deep learning model
+the domain similarities and differences between the two datasets and develop a deep
+specifically for LP deepfake detection. This will provide robust support for combating and
+learning model specifically for LP deepfake detection. This will provide robust support
+preventing illegal activities involving deepfake technology, thereby enhancing security
+for combating and preventing illegal activities involving deepfake technology, thereby
+measures and preventing the misuse of deepfake technology in criminal activities.
+enhancing security measures and preventing the misuse of deepfake technology in criminal activities.
+Author
+Contributions: Conceptualization, X.L., H.L. and Q.L.; methodology, H.L. and S.S.; validation,
+H.L. and S.S.; data curation, Q.L., Q.J. and Q.S.; writing—original draft, H.L. and S.S.; writing—review
+Author
+Contributions:
+Conceptualization,
+X.L., H.L.
+and
+Q.L.;
+methodology,
+H.L. and S.S.;
+validaand
+editing,
+X.L., H.L., Q.J.
+and S.S.; supervision,
+Q.L.
+and
+Q.S.;
+project administration,
+X.L.,
+Q.L.
+tion,
+H.L.
+and
+S.S.;
+data
+curation,
+Q.L.,
+Q.J.
+and
+Q.S.;
+writing—original
+draft,
+H.L.
+and
+S.S.;
+writing—
+and Q.S.; funding acquisition, Q.L. All authors have read and agreed to the published version of the
+review and editing, X.L., H.L., Q.J. and S.S.; supervision, Q.L. and Q.S.; project administration, X.L.,
+manuscript.
+Q.L. and Q.S.; funding acquisition, Q.L. All authors have read and agreed to the published version
+Funding:
+This research was supported by the GuangDong Basic and Applied Basic Research Foundaof the manuscript.
+tion (Grant No. 2022A1515010361) and the Science and Technology Plan Project of the Ministry of
+Funding: This research was supported by the GuangDong Basic and Applied Basic Research FounPublic Security (Grant No. 2021JC38).
+dation (Grant No. 2022A1515010361) and the Science and Technology Plan Project of the Ministry
+Institutional
+Review
+Board
+of Public Security
+(Grant
+No.Statement:
+2021JC38).Not applicable.
+Informed
+Consent
+Statement:
+Not applicable.
+Institutional
+Review
+Board Statement:
+Not applicable.
+
+Sensors 2024, 24, 4922
+
+15 of 16
+
+Data Availability Statement: Data are contained within the article.
+Acknowledgments: We would like to express our sincere gratitude to all those who contributed to
+this research project.
+Conflicts of Interest: The authors declare no conflicts of interest.
+
+References
+1.
+2.
+3.
+4.
+5.
+6.
+7.
+8.
+9.
+10.
+11.
+12.
+13.
+14.
+15.
+16.
+17.
+18.
+
+19.
+20.
+21.
+22.
+23.
+24.
+25.
+26.
+
+Ribaric, S.; Ariyaeeinia, A.; Pavesic, N. De-identification for privacy protection in multimedia content: A survey. Signal Process
+Image Comm. 2016, 47, 131–151. [CrossRef]
+Brkić, K.; Hrkać, T.; Kalafatić, Z. Protecting the privacy of humans in video sequences using a computer vision-based deidentification pipeline. Expert Syst. Appl. 2017, 87, 41–55. [CrossRef]
+Bhatti, D.M.S.; Choi, B.J. Enhancing IoT healthcare with federated learning and variational autoencoder. Sensors 2024, 24, 3632.
+[CrossRef] [PubMed]
+Wang, T.; Chen, K.; Zheng, Z.; Guo, J.; Zhao, X.; Zhang, S. Privshieldros: An extended robot operating system integrating
+ethereum and interplanetary file system for enhanced sensor data privacy. Sensors 2024, 24, 3241. [CrossRef] [PubMed]
+Gao, J.; Sun, L.; Cai, M. Quantifying privacy vulnerability of individual mobility traces: A case study of license plate recognition
+data. Transp. Res. Part C Emerg. Technol. 2019, 104, 78–94. [CrossRef]
+Asghar, M.N.; Kanwal, N.; Lee, B.; Fleury, M.; Herbst, M.; Qiao, Y. Visual surveillance within the EU general data protection
+regulation: A technology perspective. IEEE Access 2019, 7, 111709–111726. [CrossRef]
+Cui, S.; Qi, P. The legal construction of personal information protection and privacy under the Chinese Civil Code. Comput. Law.
+Secur. Rev. 2021, 41, 105560. [CrossRef]
+Kiran, B.R.; Sobh, I.; Talpaert, V.; Mannion, P.; Al Sallab, A.A.; Yogamani, S.; Pérez, P. Deep reinforcement learning for autonomous
+driving: A survey. IEEE Trans. Intell. Transp. 2022, 23, 4909–4926. [CrossRef]
+Nazat, S.; Arreche, O.; Abdallah, M. On evaluating black-box explainable AI methods for enhancing anomaly detection in
+autonomous driving systems. Sensors 2024, 24, 3515. [CrossRef]
+Ušinskis, V.; Makulavičius, M.; Petkevičius, S.; Dzedzickis, A.; Bučinskas, V. Towards autonomous driving: Technologies and data
+for vehicles-to-everything communication. Sensors 2024, 24, 3411. [CrossRef]
+Paniego, S.; Shinohara, E.; Cañas, J. Autonomous driving in traffic with end-to-end vision-based deep learning. Neurocomputing
+2024, 594, 127874. [CrossRef]
+Qian, J.; Zhang, L.; Huang, Q.; Liu, X.; Xing, X.; Li, X. A self-driving solution for resource-constrained autonomous vehicles in
+parked areas. High-Confid. Comput. 2024, 4, 100182. [CrossRef]
+Khan, S.D.; Ullah, H. A survey of advances in vision-based vehicle re-identification. Comput. Vis. Image Und. 2019, 182, 50–63.
+[CrossRef]
+Lv, K.; Han, S.; Lin, Y. Identity-guided spatial attention for vehicle re-identification. Sensors 2023, 23, 5152. [CrossRef]
+Hu, W.; Zhan, H.; Shivakumara, P.; Pal, U.; Lu, Y. TANet: Text region attention learning for vehicle re-identification. Eng. Appl.
+Artif. Intel. 2024, 133, 108448. [CrossRef]
+Li, J.; Yu, C.; Shi, J.; Zhang, C.; Ke, T. Vehicle re-identification method based on Swin-Transformer network. Array 2022, 16, 100255.
+[CrossRef]
+Zhang, H.; Kuang, Z.; Cheng, L.; Liu, Y.; Ding, X.; Huang, Y. AIVR-Net: Attribute-based invariant visual representation learning
+for vehicle re-identification. Knowl. Based Syst. 2024, 289, 111455. [CrossRef]
+Cordts, M.; Omran, M.; Ramos, S.; Rehfeld, T.; Enzweiler, M.; Benenson, R.; Franke, U.; Roth, S.; Schiele, B. The Cityscapes
+Dataset for Semantic Urban Scene Understanding. In Proceedings of the 2016 IEEE Conference on Computer Vision and Pattern
+Recognition (CVPR), Las Vegas, NV, USA, 27–30 July 2016; pp. 3213–3223.
+Lin, C.; Chiu, Y.; Ng, H.; Shih, T.K.; Lin, K. Global-and-local context network for semantic segmentation of street view images.
+Sensors 2020, 20, 2907. [CrossRef]
+Bordes, J.B.; Davoine, F.; Xu, P.; Denoeux, T. Evidential grammars: A compositional approach for scene understanding. Appl. Soft
+Comput. 2017, 61, 1173–1185. [CrossRef]
+Guan, F.; Fang, Z.; Wang, L.; Zhang, X.; Zhong, H.; Huang, H. Modelling people’s perceived scene complexity of real-world
+environments using street-view panoramas and open geodata. ISPRS J. Photogramm. 2022, 186, 315–331. [CrossRef]
+Su, C.; Hu, X.; Meng, Q.; Zhang, L.; Shi, W.; Zhao, M. A multimodal fusion framework for urban scene understanding and
+functional identification using geospatial data. Int. J. Appl. Earth Obs. 2024, 127, 103696. [CrossRef]
+Yu, J.; Xue, H.; Liu, B.; Wang, Y.; Zhu, S.; Ding, M. Gan-based differential private image privacy protection framework for the
+internet of multimedia things. Sensors 2020, 21, 58. [CrossRef] [PubMed]
+Che, Z.; Li, G.; Li, T.; Jiang, B.; Shi, X.; Zhang, X.; Lu, Y.; Wu, G.; Liu, Y.; Ye, J. D2-City: A Large-Scale Dashcam Video Dataset of
+Diverse Traffic Scenarios. arXiv 2019, arXiv:1904.01975.
+Guo, L.; Ge, P.; Shi, Z. Multi-object trajectory prediction based on lane information and generative adversarial network. Sensors
+2024, 24, 1280. [CrossRef] [PubMed]
+Li, X.; Yuan, M.; Jiang, Q.; Li, G. VRID-1: A Basic Vehicle Re-Identification Dataset for Similar Vehicles. In Proceedings of the 2017
+IEEE 20th International Conference on Intelligent Transportation Systems, Yokohama, Japan, 16–19 October 2017; pp. 1–8.
+
+Sensors 2024, 24, 4922
+
+27.
+28.
+29.
+
+30.
+31.
+
+32.
+33.
+34.
+35.
+36.
+37.
+38.
+39.
+40.
+41.
+
+42.
+43.
+44.
+45.
+
+46.
+47.
+48.
+
+16 of 16
+
+Zakria, J.; Deng, J.; Hao, Y.; Khokhar, M.S.; Kumar, R.; Cai, J.; Kumar, J.; Aftab, M.U. Trends in vehicle re-identification past,
+present, and future: A comprehensive review. Mathematics 2021, 9, 3162. [CrossRef]
+Liu, X.; Liu, W.; Ma, H.; Fu, H. Large-scale Vehicle Re-Identification in Urban Surveillance Videos. In Proceedings of the 2016
+IEEE International Conference on Multimedia and Expo (ICME), Seattle, WA, USA, 11–15 July 2016; pp. 1–6.
+Yang, L.; Luo, P.; Chen, C.L.; Tang, X. A Large-Scale Car Dataset for Fine-Grained Categorization and Verification. In Proceedings of the 2015 IEEE Conference on Computer Vision and Pattern Recognition (CVPR), Boston, MA, USA, 7–12 June 2015;
+pp. 3973–3981.
+Buzzelli, M.; Segantin, L. Revisiting the compcars dataset for hierarchical car classification: New annotations, experiments, and
+results. Sensors 2021, 21, 596. [CrossRef] [PubMed]
+Frome, A.; Cheung, G.; Abdulkader, A.; Zennaro, M.; Wu, B.; Bissacco, A.; Adam, H.; Neven, H.; Vincent, L. Large-Scale Privacy
+Protection in Google Street View. In Proceedings of the 2009 IEEE 12th International Conference on Computer Vision, Kyoto,
+Japan, 29 September–2 October 2009; pp. 2373–2380.
+Du, L.; Ling, H. Preservative License Plate de-Identification for Privacy Protection. In Proceedings of the 2011 International
+Conference on Document Analysis and Recognition, Beijing, China, 18–21 September 2011; pp. 468–472.
+Xue, M.; Sun, S.; Wu, Z.; He, C.; Wang, J.; Liu, W. SocialGuard: An adversarial example based privacy-preserving technique for
+social images. J. Inf. Secur. Appl. 2021, 63, 102993. [CrossRef]
+Liu, X.; Xie, L.; Wang, Y.; Zou, J.; Xiong, J.; Ying, Z.; Vasilakos, A.V. Privacy and security issues in deep learning: A survey. IEEE
+Access 2020, 9, 4566–4593. [CrossRef]
+Creswell, A.; White, T.; Dumoulin, V.; Arulkumaran, K.; Sengupta, B.; Bharath, A.A. Generative adversarial networks: An
+overview. IEEE Signal Proc. Mag. 2018, 35, 53–65. [CrossRef]
+Pan, Z.; Yu, W.; Yi, X.; Khan, A.; Yuan, F.; Zheng, Y. Recent progress on generative adversarial networks (GANs): A survey. IEEE
+Access 2019, 7, 36322–36333. [CrossRef]
+Tran, N.T.; Tran, V.H.; Nguyen, N.B.; Nguyen, T.K.; Cheung, N.M. On data augmentation for gan training. IEEE T. Image Process.
+2021, 30, 1882–1897. [CrossRef] [PubMed]
+Maltsev, A.; Lebedev, R.; Khanzhina, N. On realistic generation of new format license plate on vehicle images. Procedia Comput.
+Sci. 2021, 193, 190–199. [CrossRef]
+Liu, S.; Guo, H.; Hu, J.G.; Zhao, X.; Zhao, C.; Wang, T.; Zhu, Y.; Wang, J.; Tang, M. A novel data augmentation scheme for
+pedestrian detection with attribute preserving GAN. Neurocomputing 2020, 401, 123–132. [CrossRef]
+Wu, Y.; Yang, F.; Xu, Y.; Ling, H. Privacy-protective-GAN for privacy preserving face de-identification. JCST 2019, 34, 47–60.
+[CrossRef]
+Song, J.; Jin, Y.; Li, Y.; Lang, C. Learning Structural Similarity with Evolutionary-Gan: A New Face De-Identification Method. In
+Proceedings of the 2019 6th International Conference on Behavioral, Economic and Socio-Cultural Computing (BESC), Beijing,
+China, 28–30 October 2019; pp. 1–6.
+Wen, Y.; Liu, B.; Ding, M.; Xie, R.; Song, L. Identitydp: Differential private identification protection for face images. Neurocomputing
+2022, 501, 197–211. [CrossRef]
+Kuang, Z.; Guo, Z.; Fang, J.; Yu, J.; Babaguchi, N.; Fan, J. Unnoticeable synthetic face replacement for image privacy protection.
+Neurocomputing 2021, 457, 322–333. [CrossRef]
+Lin, J.; Li, Y.; Yang, G. FPGAN: Face de-identification method with generative adversarial networks for social robots. Neural Netw.
+2021, 133, 132–147. [CrossRef] [PubMed]
+Kukreja, V.; Kumar, D.; Kaur, A. GAN-Based Synthetic Data Augmentation for Increased CNN Performance in Vehicle Number
+Plate Recognition. In Proceedings of the 2020 4th International Conference on Electronics, Communication and Aerospace
+Technology (ICECA), Coimbatore, India, 5–7 November 2020; pp. 1190–1195.
+Hamdi, A.; Chan, Y.K.; Koo, V.C. A New Image Enhancement and Super Resolution technique for license plate recognition.
+Heliyon 2021, 7, e08341. [CrossRef]
+Zhou, W.; Chen, S.; Xu, L.; Luo, B. Multi-ColorGAN: Few-shot vehicle recoloring via memory-augmented networks. J. Vis.
+Commun. Image Represent. 2021, 80, 103317. [CrossRef]
+Xu, Z.; Yang, W.; Meng, A.; Lu, N.; Huang, H.; Ying, C.; Huang, L. Towards End-to-End License Plate Detection and Recognition:
+A Large Dataset and Baseline. In Proceedings of the 2018 15th European Conference on Computer Vision (ECCV), Munich,
+Germany, 8–14 September 2018; pp. 261–277.
+
+Disclaimer/Publisher’s Note: The statements, opinions and data contained in all publications are solely those of the individual
+author(s) and contributor(s) and not of MDPI and/or the editor(s). MDPI and/or the editor(s) disclaim responsibility for any injury to
+people or property resulting from any ideas, methods, instructions or products referred to in the content.
+
+

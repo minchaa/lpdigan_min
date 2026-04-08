@@ -1,0 +1,29 @@
+data:
+  root_dir: "/workspace/01_Dataset/CCPD2019/ccpd_base"
+  char_img_dir: "./assets/lp_chars"
+  image_size: 256
+  max_h_tilt: 24
+  max_v_tilt: 24
+  filter_province: "wan"
+  batch_size: 8
+  num_workers: 4
+  val_split: 0.1
+
+model:
+  ngf: 64
+  ndf: 64
+
+training:
+  epochs: 200
+  lr_g: 0.0002
+  lr_d: 0.0002
+  beta1: 0.5
+  beta2: 0.999
+  lambda_l1: 100
+  save_interval: 10
+  log_interval: 100
+  checkpoint_dir: "./checkpoints"
+  log_dir: "./logs"
+
+evaluation:
+  lpips_net: "alex"
